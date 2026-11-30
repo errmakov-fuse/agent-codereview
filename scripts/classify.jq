@@ -20,8 +20,8 @@
 # commit my last review was submitted on ("unknown" when GitHub no longer has it).
 #
 # Skipped: any PR whose title contains one of $skip_keywords (plain text, case
-# ignored); my own drafts; and a watched author's draft unless my review is
-# requested on it or $review_drafts is on.
+# ignored), unless my review is requested on it; my own drafts; and a watched
+# author's draft unless my review is requested on it or $review_drafts is on.
 #
 # A changes_requested or dismissed re-review also waits until the CI checks on
 # the head have finished, and is not reported while any of them failed: the
@@ -61,11 +61,11 @@ def checks_settled:
 
 .[]
 | ((.title // "") | ascii_downcase) as $title
-| select($skip_keywords | any(. as $keyword | $title | contains($keyword | ascii_downcase)) | not)
 | . as $pr
 | ($pr.author.login // "") as $author
 | [$pr.reviews[] | (.author.login // "")] as $reviewers
 | ([$pr.reviewRequests[] | (.login // "")] | any(. as $login | $me | any(. == $login))) as $asked
+| select($asked or ($skip_keywords | any(. as $keyword | $title | contains($keyword | ascii_downcase)) | not))
 | if $me | any(. == $author) then
     ([$pr.reviews[] | select((.author.login // "") as $login | $me | any(. == $login) | not)]
      | sort_by(.submittedAt)) as $others

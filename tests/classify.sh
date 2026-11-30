@@ -38,6 +38,8 @@ classify() {
 # 50 watched, keyword in the title                   51 watched, keyword in another case
 # 52 mine, keyword in the title                      53 watched, changes requested and moved, keyword
 # 54 watched, the keyword without its dots           55 watched, a keyword with spaces, another case
+# 56 watched, keyword, my review requested           57 watched, keyword, moved past my approval, re-requested
+# 58 watched, keyword, someone else requested        59 not a watched author, keyword, my review requested
 #
 # Drafts from a watched author, and one of mine:
 # 60 draft, my review requested                      61 draft, someone else requested
@@ -67,7 +69,11 @@ REREVIEW 32 h2 changes_requested h1
 REREVIEW 34 h2 changes_requested h1
 REREVIEW 35 h2 changes_requested unknown"
 
+expected_requested_skipped="THEIRS 56
+REREVIEW 57 h2 rerequested h1"
+
 expected_requested_drafts="THEIRS 60
+THEIRS 62
 REREVIEW 64 h2 rerequested h1"
 
 failed=0
@@ -92,6 +98,7 @@ REREVIEW 43 h2 dismissed h1
 REREVIEW 44 h2 dismissed h1
 REREVIEW 45 h2 rerequested h1
 THEIRS 54
+$expected_requested_skipped
 $expected_requested_drafts
 REREVIEW 72 h2 changes_requested h1
 REREVIEW 73 h2 rerequested h1
@@ -106,6 +113,7 @@ check "dismissed approvals are left alone when the switch is off" \
   "$expected_ready
 REREVIEW 45 h2 rerequested h1
 THEIRS 54
+$expected_requested_skipped
 $expected_requested_drafts
 REREVIEW 72 h2 changes_requested h1
 REREVIEW 73 h2 rerequested h1
@@ -125,6 +133,8 @@ MINE 52
 REREVIEW 53 h2 changes_requested h1
 THEIRS 54
 THEIRS 55
+$expected_requested_skipped
+THEIRS 58
 THEIRS 60
 THEIRS 62
 REREVIEW 64 h2 rerequested h1
@@ -150,8 +160,10 @@ REREVIEW 34 h2 changes_requested h1
 REREVIEW 35 h2 changes_requested unknown
 REREVIEW 45 h2 rerequested h1
 THEIRS 54
+$expected_requested_skipped
 THEIRS 60
 THEIRS 61
+THEIRS 62
 REREVIEW 63 h2 changes_requested h1
 REREVIEW 64 h2 rerequested h1
 REREVIEW 72 h2 changes_requested h1

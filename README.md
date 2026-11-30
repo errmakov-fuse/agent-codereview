@@ -170,7 +170,7 @@ Each pass looks for your ready PRs that GitHub says still need a review, with no
 
 ## PRs it ignores
 
-A PR is ignored completely (no review, no re-review, no reviewer request) when its title contains one of the keywords in `SKIP_TITLE_KEYWORDS`:
+A PR is ignored (no review, no re-review, no reviewer request) when its title contains one of the keywords in `SKIP_TITLE_KEYWORDS`, unless your review is requested on it:
 
 ```bash
 SKIP_TITLE_KEYWORDS=("S.Y.S.T.E.M")
@@ -178,7 +178,7 @@ SKIP_TITLE_KEYWORDS=("S.Y.S.T.E.M" "do not review")   # several, spaces allowed
 SKIP_TITLE_KEYWORDS=()                                 # ignore nothing
 ```
 
-The match is plain text and ignores case. It applies to everyone's PRs, yours included. Dependabot and authors outside `WATCHED_AUTHORS` are always ignored.
+The match is plain text and ignores case. It applies to everyone's PRs, yours included. A request for your review on a watched author's PR overrides it: the PR gets a review, and GitHub then clears the request, so new commits start a re-review only when your review is requested again. Dependabot and authors outside `WATCHED_AUTHORS` are always ignored.
 
 ## Drafts
 
