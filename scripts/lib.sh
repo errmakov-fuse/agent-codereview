@@ -98,6 +98,19 @@ skip_keywords_json() {
   echo "[$out]"
 }
 
+# skip_keywords_for <title>: skip_keywords_json without the keywords the title
+# already has. A run starts on such a title only because my review was requested
+# or the owner asked for it, so only a keyword added later may stop its posting.
+skip_keywords_for() {
+  local title="${1,,}" keyword
+  local later=()
+  for keyword in "${SKIP_TITLE_KEYWORDS[@]}"; do
+    [[ "$title" == *"${keyword,,}"* ]] || later+=("$keyword")
+  done
+  local SKIP_TITLE_KEYWORDS=("${later[@]}")
+  skip_keywords_json
+}
+
 # An on/off setting as a jq boolean: 1, true, yes or on (any case) is on.
 json_bool() {
   case "$(echo "$1" | tr '[:upper:]' '[:lower:]')" in

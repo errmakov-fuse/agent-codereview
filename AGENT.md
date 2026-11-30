@@ -17,7 +17,7 @@ Nothing here needs a long-lived session any more. A Windows scheduled task runs 
 - It gets a re-review when its head has moved past the commit of my last review and either I requested changes, my approval was dismissed (`REREVIEW_DISMISSED_APPROVALS`) and nobody else has approved the new head, or my review was requested again. The first two wait for `REREVIEW_SETTLE_SECONDS` of a quiet head and for green CI checks; a re-request acts at once.
 - After `MAX_CHANGE_ROUNDS` change requests on a PR, new commits stop starting re-reviews; the author gets one comment and a re-request still works.
 - Drafts are reviewed only when my review is requested on them, unless `REVIEW_DRAFTS=true`.
-- A PR whose title contains one of `SKIP_TITLE_KEYWORDS` (`S.Y.S.T.E.M`) is ignored completely. If the owner asks for such a PR by name, review it by hand: the keyword stops the automatic reaction, not a direct request.
+- A PR whose title contains one of `SKIP_TITLE_KEYWORDS` (`S.Y.S.T.E.M`) is ignored, unless my review is requested on it; then it is reviewed like any other, and re-reviewed only on a re-request. If the owner asks for such a PR by name, review it: the keyword stops the automatic reaction, not a direct request. A run that starts on a title with a keyword may post; only a keyword added while it runs stops it.
 
 The rules live in `scripts/classify.jq`, with tests in `tests/classify.sh`.
 

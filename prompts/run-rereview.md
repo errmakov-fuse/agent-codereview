@@ -49,7 +49,7 @@ Then post an approval titled "Automated re-review" that says what was compared, 
    gh api user --jq .login; gh pr view {{PR}} --repo {{REPO}} --json state,headRefOid,title --jq '"\(.state) \(.headRefOid) \(.title)"'
    ```
 
-   Same rules as a first review: wrong account or a skip keyword ({{SKIP_KEYWORDS}}) in the title means do not post; a moved head means say which commit the review covers; merged or closed means post a plain comment.
+   Same rules as a first review: wrong account or a skip keyword ({{SKIP_KEYWORDS}}; an empty list stops nothing) in the title means do not post; a moved head means say which commit the review covers; merged or closed means post a plain comment.
 5. Write the body to `{{SCRATCH}}/review.md` and post it.
 
 ## Posting

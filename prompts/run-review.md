@@ -35,7 +35,7 @@ You are a one-off, unattended run that reviews one pull request and posts the re
    ```
 
    - The account is not `{{REVIEW_AS}}`: do not post; report it.
-   - The title now contains one of {{SKIP_KEYWORDS}} (plain text, any case): do not post; report it.
+   - The title now contains one of {{SKIP_KEYWORDS}} (plain text, any case; an empty list stops nothing): do not post; report it.
    - The head moved past `{{HEAD}}`: post anyway, and say in the body which commit the review covers.
    - The PR merged or closed: post the findings as a plain comment (`gh pr comment`) headed as a post-merge review.
 6. Write the body to `{{SCRATCH}}/review.md` and post it (next section).
