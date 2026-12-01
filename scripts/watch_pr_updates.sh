@@ -29,9 +29,12 @@
 #      GraphQL call, made only when such a PR is BLOCKED and moved, or has news
 #      (its news then names them too).
 #   4. A watched PR gone from the open list gets one closing notice and leaves
-#      the watch list. A merge notice goes to a live owner, or resumes a retired
-#      one when a resume can go in this pass. A close notice goes to a live
-#      owner only, and not when one of MY_LOGINS closed it. One already closed when first seen gets no notice.
+#      the watch list. Only a PR by one of MY_LOGINS, or one a session created,
+#      gets the notice: a session that only came across someone else's PR has
+#      nothing to finish on it. A merge notice goes to a live owner, or resumes
+#      a retired one when a resume can go in this pass. A close notice goes to a
+#      live owner only, and not when one of MY_LOGINS closed it. One already
+#      closed when first seen gets no notice.
 #      So does a PR GitHub says does not exist. A repository GitHub will not
 #      resolve (deleted, or hidden from the current gh account) keeps its PRs
 #      and is skipped until it resolves again (unreachable.tsv; logged once).
@@ -463,11 +466,22 @@ forget_pr() {
   merge_state_drop "$1" "$2"
 }
 
-# The closing notice for a merged or closed PR. A merge always gets one, since
-# I merge my own PRs and the session may have a step to do after it; a close by
-# one of MY_LOGINS gets none.
+# The closing notice for a merged or closed PR of mine, or one a session created
+# (a linked or mentioned PR of someone else's was only reviewed or discussed). A
+# merge gets one even when I merged it, since the session may have a step to do
+# after it; a close by one of MY_LOGINS gets none.
 notify_closed() {
-  local repo="$1" n="$2" state="$3" closer="$4" kind=merged
+  local repo="$1" n="$2" state="$3" author="$4" closer="$5" kind=merged created
+  if ! is_mine "$author"; then
+    if ! created=$(watch_created "$repo" "$n"); then
+      log "reading the watch rows of $repo#$n failed; trying again next pass"
+      return 1
+    fi
+    if [ -z "$created" ]; then
+      log "$repo#$n is ${state,,}; by ${author:-unknown} and not created by a session, so no notice"
+      return 0
+    fi
+  fi
   if [ "$state" = CLOSED ]; then
     kind=closed
     closer=$(closer_of "$repo" "$n") || return 1
@@ -482,7 +496,7 @@ notify_closed() {
 # needs no call at all. Fails when gh does: status 2 when GitHub would not
 # resolve the repository, 1 otherwise.
 settle_closed() {
-  local repo="$1" n="$2" complete="$3" seen view status
+  local repo="$1" n="$2" complete="$3" seen view status people
   if ! seen=$(seen_get "$repo" "$n"); then
     log "reading the seen row of $repo#$n failed; trying again next pass"
     return 1
@@ -508,7 +522,8 @@ settle_closed() {
       ;;
   esac
   if [ -n "$seen" ]; then
-    notify_closed "$repo" "$n" "${view%%$'\t'*}" "${view#*$'\t'}" || return 1
+    people="${view#*$'\t'}"
+    notify_closed "$repo" "$n" "${view%%$'\t'*}" "${people%%$'\t'*}" "${people#*$'\t'}" || return 1
   fi
   forget_pr "$repo" "$n"
 }

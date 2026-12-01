@@ -408,7 +408,7 @@ write_registry "$PIPE"
 fresh
 enrol
 open_prs Org/repo "10 $T1" "14 $T1" "15 $T1" "18 $T1" "30 $T1"
-echo '{"state":"MERGED","mergedBy":{"login":"samrent-infuse"}}' >"$STUB_DIR/pr_view_11.json"
+echo '{"state":"MERGED","author":{"login":"errmakov-fuse"},"mergedBy":{"login":"samrent-infuse"}}' >"$STUB_DIR/pr_view_11.json"
 before=$(received_lines)
 run_pass
 wait_for_received_lines $((before + 2))
@@ -425,7 +425,7 @@ check "merged: the next pass does not look at it again" "0 " "$(count_calls 'pr 
 fresh
 enrol
 open_prs Org/repo "10 $T1" "14 $T1" "15 $T1" "18 $T1" "30 $T1"
-echo '{"state":"CLOSED","mergedBy":null}' >"$STUB_DIR/pr_view_11.json"
+echo '{"state":"CLOSED","author":{"login":"errmakov-fuse"},"mergedBy":null}' >"$STUB_DIR/pr_view_11.json"
 echo '[{"event":"closed","actor":{"login":"errmakov"}},{"event":"reopened","actor":{"login":"x"}},{"event":"closed","actor":{"login":"samrent-infuse"}}]' \
   >"$STUB_DIR/timeline_11.json"
 before=$(received_lines)
@@ -439,7 +439,7 @@ check "closed by someone else: the close notice reached the inbox" \
 fresh
 enrol
 open_prs Org/repo "11 $T1" "14 $T1" "15 $T1" "18 $T1" "30 $T1"
-echo '{"state":"MERGED","mergedBy":{"login":"Errmakov-Fuse"}}' >"$STUB_DIR/pr_view_10.json"
+echo '{"state":"MERGED","author":{"login":"errmakov-fuse"},"mergedBy":{"login":"Errmakov-Fuse"}}' >"$STUB_DIR/pr_view_10.json"
 before=$(received_lines)
 run_pass
 wait_for_received_lines $((before + 2))
@@ -450,7 +450,7 @@ check "merged by me: closed.txt has it" "1" "$(row closed.txt Org/repo 10 | wc -
 fresh
 enrol
 open_prs Org/repo "10 $T1" "14 $T1" "15 $T1" "18 $T1" "30 $T1"
-echo '{"state":"CLOSED","mergedBy":null}' >"$STUB_DIR/pr_view_11.json"
+echo '{"state":"CLOSED","author":{"login":"errmakov-fuse"},"mergedBy":null}' >"$STUB_DIR/pr_view_11.json"
 echo '[{"event":"closed","actor":{"login":"errmakov"}}]' >"$STUB_DIR/timeline_11.json"
 before=$(received_lines)
 run_pass
@@ -461,7 +461,7 @@ check "closed by me: no message" "$before" "$(received_lines)"
 fresh
 enrol
 other_open "6 $T1"
-echo '{"state":"MERGED","mergedBy":{"login":"samrent-infuse"}}' >"$STUB_DIR/pr_view_5.json"
+echo '{"state":"MERGED","author":{"login":"errmakov-fuse"},"mergedBy":{"login":"samrent-infuse"}}' >"$STUB_DIR/pr_view_5.json"
 run_pass
 check "merged, owner retired: resumed with the merge notice" \
   "resume${T}$BBBB${T}PR https://github.com/Org/other/pull/5 was merged. Do any after-merge step its reviews asked for, or hand it to whoever must do it in a PR comment that @-mentions them; then clean up its worktree and branch if you still have them." \
@@ -472,15 +472,72 @@ check "merged, owner retired: closed.txt has it" "1" "$(row closed.txt Org/other
 fresh PR_UPDATE_RESUME_RETIRED=false
 enrol
 other_open "6 $T1"
-echo '{"state":"MERGED","mergedBy":{"login":"samrent-infuse"}}' >"$STUB_DIR/pr_view_5.json"
+echo '{"state":"MERGED","author":{"login":"errmakov-fuse"},"mergedBy":{"login":"samrent-infuse"}}' >"$STUB_DIR/pr_view_5.json"
 run_pass
 check "merged, owner retired, resumes off: no resume, no event, nothing kept for later" "||" \
   "$(resume_lines)|$(out)|$(row pending.tsv Org/other 5)"
 check "merged, owner retired, resumes off: forgotten all the same" "1" "$(row closed.txt Org/other 5 | wc -l | tr -d ' ')"
 
+# Someone else's PR that a session only linked or mentioned (it reviewed or
+# discussed it) is not that session's to finish: no notice. #14 was created by
+# aaaa1111, so it gets one whatever login it was opened under.
+for author in '{"login":"samrent-infuse"}' null; do
+  fresh
+  enrol
+  open_prs Org/repo "11 $T1" "14 $T1" "15 $T1" "18 $T1" "30 $T1"
+  echo "{\"state\":\"MERGED\",\"author\":$author,\"mergedBy\":{\"login\":\"samrent-infuse\"}}" >"$STUB_DIR/pr_view_10.json"
+  before=$(received_lines)
+  run_pass
+  check "someone else's PR merged, author $author: no event" "" "$(out)"
+  sleep 0.3
+  check "someone else's PR merged, author $author: no message" "$before" "$(received_lines)"
+  check "someone else's PR merged, author $author: forgotten all the same" "1|" \
+    "$(row closed.txt Org/repo 10 | wc -l | tr -d ' ')|$(row watch.tsv Org/repo 10)"
+done
+
+fresh
+enrol
+open_prs Org/repo "10 $T1" "11 $T1" "15 $T1" "18 $T1" "30 $T1"
+echo '{"state":"MERGED","author":{"login":"samrent-infuse"},"mergedBy":{"login":"samrent-infuse"}}' >"$STUB_DIR/pr_view_14.json"
+run_pass
+check "someone else's login, but a session created the PR: told" \
+  "NOTIFIED Org/repo#14 inbox aaaa1111 merged by samrent-infuse" "$(out)"
+
+fresh
+enrol
+open_prs Org/repo "10 $T1" "14 $T1" "15 $T1" "18 $T1" "30 $T1"
+echo '{"state":"CLOSED","author":{"login":"samrent-infuse"},"mergedBy":null}' >"$STUB_DIR/pr_view_11.json"
+echo '[{"event":"closed","actor":{"login":"samrent-infuse"}}]' >"$STUB_DIR/timeline_11.json"
+run_pass
+check "someone else's PR closed: no event, no timeline call" "|0" "$(out)|$(count_calls 'timeline')"
+check "someone else's PR closed: forgotten all the same" "1" "$(row closed.txt Org/repo 11 | wc -l | tr -d ' ')"
+
+# Whether a session created the PR could not be read: kept for the next pass, not
+# forgotten without its notice.
+fresh
+enrol
+open_prs Org/repo "10 $T1" "11 $T1" "15 $T1" "18 $T1" "30 $T1"
+echo '{"state":"MERGED","author":{"login":"samrent-infuse"},"mergedBy":{"login":"samrent-infuse"}}' >"$STUB_DIR/pr_view_14.json"
+HOOK="$STATE/hook.sh"
+echo 'watch_created() { return 1; }' >"$HOOK"
+run_pass
+check "merged, the watch rows cannot be read: no event, still watched, not closed" "|1|" \
+  "$(out)|$(row watch.tsv Org/repo 14 | wc -l | tr -d ' ')|$(row closed.txt Org/repo 14)"
+HOOK=""
+run_pass
+check "merged, the watch rows can be read again: told" \
+  "NOTIFIED Org/repo#14 inbox aaaa1111 merged by samrent-infuse" "$(out)"
+
+fresh
+enrol
+other_open "6 $T1"
+echo '{"state":"MERGED","author":{"login":"samrent-infuse"},"mergedBy":{"login":"samrent-infuse"}}' >"$STUB_DIR/pr_view_5.json"
+run_pass
+check "someone else's PR merged, the session retired: no resume, no event" "|" "$(resume_lines)|$(out)"
+
 fresh
 open_prs Org/repo "10 $T1" "14 $T1" "15 $T1" "18 $T1" "30 $T1"
-echo '{"state":"CLOSED","mergedBy":null}' >"$STUB_DIR/pr_view_11.json"
+echo '{"state":"CLOSED","author":{"login":"errmakov-fuse"},"mergedBy":null}' >"$STUB_DIR/pr_view_11.json"
 echo '[{"event":"closed","actor":{"login":"samrent-infuse"}}]' >"$STUB_DIR/timeline_11.json"
 before=$(received_lines)
 run_pass
@@ -501,7 +558,7 @@ full_list() {
 }
 fresh
 full_list "10 $T1"
-echo '{"state":"CLOSED","mergedBy":null}' >"$STUB_DIR/pr_view_11.json"
+echo '{"state":"CLOSED","author":{"login":"errmakov-fuse"},"mergedBy":null}' >"$STUB_DIR/pr_view_11.json"
 echo '[{"event":"closed","actor":{"login":"samrent-infuse"}}]' >"$STUB_DIR/timeline_11.json"
 run_pass
 check "full open list, closed when first seen: one pr view, no timeline call" "1 0" \
@@ -739,7 +796,7 @@ fresh
 repo_open "10 $T1 CONFLICTING errmakov-fuse master" "11 $T1"
 run_pass
 open_prs Org/repo "11 $T1" "14 $T1" "15 $T1" "18 $T1" "30 $T1"
-echo '{"state":"MERGED","mergedBy":{"login":"errmakov-fuse"}}' >"$STUB_DIR/pr_view_10.json"
+echo '{"state":"MERGED","author":{"login":"errmakov-fuse"},"mergedBy":{"login":"errmakov-fuse"}}' >"$STUB_DIR/pr_view_10.json"
 run_pass
 check "a merged PR's conflict row goes with it" "" "$(row conflicts.tsv Org/repo 10)"
 
@@ -924,7 +981,7 @@ check "a failed check, the ledger works again: told" \
   "NOTIFIED Org/repo#10 inbox aaaa1111 check Lint & Test failed on 87674b3 ($JOB/1): $ADVICE" "$(out)"
 
 open_prs Org/repo "11 $T1" "14 $T1" "15 $T1" "18 $T1" "30 $T1"
-echo '{"state":"MERGED","mergedBy":{"login":"errmakov-fuse"}}' >"$STUB_DIR/pr_view_10.json"
+echo '{"state":"MERGED","author":{"login":"errmakov-fuse"},"mergedBy":{"login":"errmakov-fuse"}}' >"$STUB_DIR/pr_view_10.json"
 run_pass
 check "a merged PR's failed-check rows go with it" "" "$(check_keys)"
 
@@ -1079,7 +1136,7 @@ enrol
 repo_merge errmakov-fuse "$T1" CLEAN
 run_pass
 open_prs Org/repo "11 $T1" "14 $T1" "15 $T1" "18 $T1" "30 $T1"
-echo '{"state":"MERGED","mergedBy":{"login":"errmakov-fuse"}}' >"$STUB_DIR/pr_view_10.json"
+echo '{"state":"MERGED","author":{"login":"errmakov-fuse"},"mergedBy":{"login":"errmakov-fuse"}}' >"$STUB_DIR/pr_view_10.json"
 run_pass
 check "a merged PR's merge-state row goes with it" "" "$(merge_row)"
 
