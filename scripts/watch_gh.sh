@@ -67,7 +67,7 @@ THREADS_QUERY='query($owner: String!, $name: String!, $number: Int!) {
     reviewThreads(first: 100) { nodes { isResolved path line originalLine
       comments(first: 1) { nodes { author { login } } } } } } } }'
 PARSE_PR_VIEW="$READ_STDIN"'
-process.stdout.write((data.state || "") + "\t" + ((data.mergedBy && data.mergedBy.login) || "") + "\n");'
+process.stdout.write((data.state || "") + "\t" + ((data.author && data.author.login) || "") + "\t" + ((data.mergedBy && data.mergedBy.login) || "") + "\n");'
 PARSE_CLOSER="$READ_STDIN"'
 const closed = data.filter((e) => e && e.event === "closed").pop();
 process.stdout.write(((closed && closed.actor && closed.actor.login) || "") + "\n");'
@@ -139,11 +139,11 @@ log_no_updated_at() {
   log "gh pr list gave open PRs without an updatedAt, left out of this pass (PRs each): $(paste -sd, "$scratch/no_updated_at" | sed 's/,/, /g')"
 }
 
-# "<STATE>\t<merged by>" of a PR. Status 3 when GitHub says there is no such PR,
+# "<STATE>\t<author>\t<merged by>" of a PR. Status 3 when GitHub says there is no such PR,
 # 2 when it would not resolve the repository, 1 when gh fails otherwise.
 pr_state() {
   local view
-  if ! view=$(gh_quiet pr view "$2" --repo "$1" --json state,mergedBy); then
+  if ! view=$(gh_quiet pr view "$2" --repo "$1" --json state,author,mergedBy); then
     grep -qiE "$PR_MISSING" "$scratch/gh_err" && return 3
     grep -q "$REPO_UNRESOLVED" "$scratch/gh_err" && return 2
     gh_log_err
